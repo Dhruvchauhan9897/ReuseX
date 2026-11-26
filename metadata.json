@@ -1,0 +1,6 @@
+{
+  "name": "ReUseX",
+  "description": "Buy Smart. Repair Smart. Sell Smart. Universal reuse, repair, and unlimited resale circular marketplace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

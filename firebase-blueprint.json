@@ -1,0 +1,375 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public-safe user profile and multi-role marketplace state",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "roles": { "type": "array", "description": "Active roles among buyer, seller, reseller, repairer" },
+        "activeRole": { "type": "string", "enum": ["buyer", "seller", "reseller", "repairer", "admin"] },
+        "city": { "type": "string", "maxLength": 100 },
+        "subscriptionTier": { "type": "string", "enum": ["free", "monthly", "yearly"] },
+        "subscriptionExpiresAt": { "type": "string", "format": "date-time" },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "suspended": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "roles", "activeRole", "subscriptionTier", "suspended", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Confidential PII for a user (email, phone, addresses)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "addresses": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Circular marketplace product with permanent Product ID and unlimited resale state",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 180 },
+        "categoryId": { "type": "string", "maxLength": 64 },
+        "subcategory": { "type": "string", "maxLength": 80 },
+        "brand": { "type": "string", "maxLength": 80 },
+        "model": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 4000 },
+        "images": { "type": "array" },
+        "videoUrl": { "type": "string", "maxLength": 500 },
+        "originalPrice": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "purchaseDateOrAge": { "type": "string", "maxLength": 80 },
+        "originalCondition": { "type": "string", "enum": ["New", "Like New", "Used", "Damaged", "For Parts", "Refurbished"] },
+        "condition": { "type": "string", "enum": ["New", "Like New", "Used", "Damaged", "For Parts", "Refurbished"] },
+        "workingStatus": { "type": "string", "enum": ["Fully Working", "Partially Working", "Not Working", "Not Applicable"] },
+        "damagedComponents": { "type": "string", "maxLength": 1000 },
+        "repairRequirements": { "type": "string", "maxLength": 1000 },
+        "accessoriesIncluded": { "type": "string", "maxLength": 500 },
+        "warrantyDetails": { "type": "string", "maxLength": 500 },
+        "location": { "type": "string", "maxLength": 120 },
+        "deliveryOption": { "type": "string", "enum": ["delivery", "pickup", "both"] },
+        "attributes": { "type": "object" },
+        "currentOwnerUid": { "type": "string", "maxLength": 128 },
+        "currentOwnerName": { "type": "string", "maxLength": 100 },
+        "originalOwnerUid": { "type": "string", "maxLength": 128 },
+        "originalListingDate": { "type": "string", "format": "date-time" },
+        "ownerCount": { "type": "number" },
+        "resaleCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "sold", "unlisted", "pending_moderation", "suspended", "in_repair"] },
+        "listingType": { "type": "string", "enum": ["standard", "direct_premium"] },
+        "sellerVerifiedInspection": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "productId", "title", "categoryId", "subcategory", "brand", "model", "description",
+        "images", "sellingPrice", "originalCondition", "condition", "workingStatus",
+        "location", "deliveryOption", "currentOwnerUid", "currentOwnerName",
+        "originalOwnerUid", "originalListingDate", "ownerCount", "resaleCount",
+        "status", "listingType", "sellerVerifiedInspection", "createdAt", "updatedAt"
+      ]
+    },
+    "JourneyEvent": {
+      "title": "JourneyEvent",
+      "description": "Immutable append-only lifecycle event attached to a permanent Product ID",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string", "maxLength": 64 },
+        "productId": { "type": "string", "maxLength": 64 },
+        "eventType": { "type": "string", "enum": ["original_listing", "ownership_transfer", "repair_record", "damage_report", "condition_update", "relist_for_resale"] },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorAlias": { "type": "string", "maxLength": 100 },
+        "summary": { "type": "string", "maxLength": 1000 },
+        "conditionBefore": { "type": "string", "maxLength": 40 },
+        "conditionAfter": { "type": "string", "maxLength": 40 },
+        "price": { "type": "number" },
+        "beforeImages": { "type": "array" },
+        "afterImages": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventId", "productId", "eventType", "actorUid", "actorAlias", "summary", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Marketplace purchase order governing payment verification and atomic ownership transfer",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 64 },
+        "productId": { "type": "string", "maxLength": 64 },
+        "productTitle": { "type": "string", "maxLength": 180 },
+        "productImage": { "type": "string", "maxLength": 500 },
+        "buyerUid": { "type": "string", "maxLength": 128 },
+        "buyerName": { "type": "string", "maxLength": 100 },
+        "sellerUid": { "type": "string", "maxLength": 128 },
+        "sellerName": { "type": "string", "maxLength": 100 },
+        "amount": { "type": "number" },
+        "platformFee": { "type": "number" },
+        "deliveryOption": { "type": "string", "enum": ["delivery", "pickup"] },
+        "shippingAddress": { "type": "string", "maxLength": 500 },
+        "paymentMethod": { "type": "string", "maxLength": 40 },
+        "paymentStatus": { "type": "string", "enum": ["pending", "verified", "refunded"] },
+        "orderStatus": { "type": "string", "enum": ["pending_payment", "confirmed", "shipped", "delivered", "completed", "cancelled", "refund_requested", "refunded", "disputed"] },
+        "razorpayOrderId": { "type": "string", "maxLength": 120 },
+        "razorpayPaymentId": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderId", "productId", "productTitle", "buyerUid", "buyerName", "sellerUid", "sellerName",
+        "amount", "platformFee", "deliveryOption", "paymentMethod", "paymentStatus", "orderStatus",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "RepairService": {
+      "title": "RepairService",
+      "description": "Verified or community repair shop service profile",
+      "type": "object",
+      "properties": {
+        "serviceId": { "type": "string", "maxLength": 64 },
+        "repairerUid": { "type": "string", "maxLength": 128 },
+        "shopName": { "type": "string", "maxLength": 140 },
+        "categories": { "type": "array" },
+        "servicesOffered": { "type": "array" },
+        "basePrice": { "type": "number" },
+        "location": { "type": "string", "maxLength": 120 },
+        "turnaroundDays": { "type": "number" },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["serviceId", "repairerUid", "shopName", "categories", "servicesOffered", "basePrice", "location", "createdAt"]
+    },
+    "RepairRequest": {
+      "title": "RepairRequest",
+      "description": "Repair job request linked to a permanent Product ID",
+      "type": "object",
+      "properties": {
+        "requestId": { "type": "string", "maxLength": 64 },
+        "productId": { "type": "string", "maxLength": 64 },
+        "productTitle": { "type": "string", "maxLength": 180 },
+        "serviceId": { "type": "string", "maxLength": 64 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "repairerUid": { "type": "string", "maxLength": 128 },
+        "issueDescription": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["Request Received", "Inspection", "Repair in Progress", "Completed", "Cancelled"] },
+        "estimatedCost": { "type": "number" },
+        "technicianNotes": { "type": "string", "maxLength": 1000 },
+        "beforeImages": { "type": "array" },
+        "afterImages": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["requestId", "productId", "serviceId", "ownerUid", "repairerUid", "issueDescription", "status", "createdAt", "updatedAt"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "User subscription record for Free or Premium direct-selling privileges",
+      "type": "object",
+      "properties": {
+        "subId": { "type": "string", "maxLength": 64 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "planId": { "type": "string", "enum": ["free", "monthly", "yearly"] },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "expired", "cancelled"] },
+        "paymentId": { "type": "string", "maxLength": 120 },
+        "startsAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subId", "uid", "planId", "amount", "status", "startsAt", "expiresAt"]
+    },
+    "SubscriptionPlan": {
+      "title": "SubscriptionPlan",
+      "description": "Admin-configurable subscription plan definition",
+      "type": "object",
+      "properties": {
+        "planId": { "type": "string", "maxLength": 32 },
+        "name": { "type": "string", "maxLength": 80 },
+        "price": { "type": "number" },
+        "billingCycle": { "type": "string", "maxLength": 32 },
+        "features": { "type": "array" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["planId", "name", "price", "billingCycle", "features", "active"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Customer review for product, seller, or repairer",
+      "type": "object",
+      "properties": {
+        "reviewId": { "type": "string", "maxLength": 64 },
+        "targetType": { "type": "string", "enum": ["product", "seller", "repairer"] },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "orderId": { "type": "string", "maxLength": 64 },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 1200 },
+        "verifiedTransaction": { "type": "boolean" },
+        "reported": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reviewId", "targetType", "targetId", "authorUid", "authorName", "rating", "comment", "verifiedTransaction", "reported", "createdAt"]
+    },
+    "WishlistItem": {
+      "title": "WishlistItem",
+      "description": "Saved product in a user wishlist",
+      "type": "object",
+      "properties": {
+        "wishlistId": { "type": "string", "maxLength": 128 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "productId": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["wishlistId", "uid", "productId", "createdAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Buyer-seller or owner-repairer messaging thread",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string", "maxLength": 64 },
+        "productId": { "type": "string", "maxLength": 64 },
+        "orderId": { "type": "string", "maxLength": 64 },
+        "buyerUid": { "type": "string", "maxLength": 128 },
+        "sellerUid": { "type": "string", "maxLength": 128 },
+        "productTitle": { "type": "string", "maxLength": 180 },
+        "lastMessage": { "type": "string", "maxLength": 400 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "productId", "buyerUid", "sellerUid", "productTitle", "updatedAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Individual chat message inside a conversation",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string", "maxLength": 64 },
+        "senderUid": { "type": "string", "maxLength": 128 },
+        "senderName": { "type": "string", "maxLength": 100 },
+        "text": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["messageId", "senderUid", "senderName", "text", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "User notification for orders, repairs, messages, or subscriptions",
+      "type": "object",
+      "properties": {
+        "notificationId": { "type": "string", "maxLength": 64 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "maxLength": 40 },
+        "title": { "type": "string", "maxLength": 160 },
+        "body": { "type": "string", "maxLength": 500 },
+        "link": { "type": "string", "maxLength": 200 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["notificationId", "uid", "type", "title", "body", "read", "createdAt"]
+    },
+    "Report": {
+      "title": "Report",
+      "description": "Moderation report or dispute submitted by a user",
+      "type": "object",
+      "properties": {
+        "reportId": { "type": "string", "maxLength": 64 },
+        "targetType": { "type": "string", "enum": ["product", "review", "order", "user"] },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "reporterUid": { "type": "string", "maxLength": 128 },
+        "reason": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "resolved", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reportId", "targetType", "targetId", "reporterUid", "reason", "status", "createdAt"]
+    },
+    "AdminSetting": {
+      "title": "AdminSetting",
+      "description": "Platform-wide configuration settings managed by administrators",
+      "type": "object",
+      "properties": {
+        "settingId": { "type": "string", "maxLength": 64 },
+        "platformFeePercent": { "type": "number" },
+        "prohibitedKeywords": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["settingId", "platformFeePercent", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public-safe user profile and active roles"
+    },
+    "/users/{uid}/private/info": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII document for user email, phone, and addresses"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Universal marketplace product catalog with permanent Product ID"
+    },
+    "/products/{productId}/journey/{eventId}": {
+      "schema": { "$ref": "#/entities/JourneyEvent" },
+      "description": "Immutable append-only ownership, repair, and condition timeline"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Purchase orders linking buyer, seller, payment, and ownership transfer"
+    },
+    "/repair_services/{serviceId}": {
+      "schema": { "$ref": "#/entities/RepairService" },
+      "description": "Repair partner storefronts and service pricing"
+    },
+    "/repair_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/RepairRequest" },
+      "description": "Active and completed product repair jobs"
+    },
+    "/subscriptions/{subId}": {
+      "schema": { "$ref": "#/entities/Subscription" },
+      "description": "User subscription records"
+    },
+    "/subscription_plans/{planId}": {
+      "schema": { "$ref": "#/entities/SubscriptionPlan" },
+      "description": "Configurable Free and Premium subscription plans"
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Verified transaction and service reviews"
+    },
+    "/wishlists/{wishlistId}": {
+      "schema": { "$ref": "#/entities/WishlistItem" },
+      "description": "User saved wishlist items"
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Buyer-seller chat threads"
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Chat messages scoped to conversation participants"
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "User notifications"
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/Report" },
+      "description": "Abuse reports and order disputes"
+    },
+    "/admin_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AdminSetting" },
+      "description": "Global marketplace configuration"
+    }
+  }
+}
